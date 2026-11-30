@@ -1,0 +1,45 @@
+-- Room 2: fix a diary. Teaches Insert mode (i a A o <Esc>), x and u.
+return require('escape_vim.rooms.kinds').diff({
+  id = 'scribe',
+  title = "The Scribe's Desk",
+  label = 'YOUR PAGE',
+  par = 60,
+  letter = { pos = 1, enc = 'R' },
+  reveal = 'As the ink dries, letters bleed through from the back of the page:',
+  narration = {
+    "# ROOM 2 · THE SCRIBE'S DESK",
+    'A diary lies open. Make YOUR PAGE (left) match the TARGET (right).',
+    'Lines that differ are highlighted.',
+    '',
+    '   `i` insert before the cursor   `a` insert after it   `A` insert at line end',
+    '   `o` open a new line below      `<Esc>` stop typing, back to Normal mode',
+    '   `x` delete the character under the cursor   `u` undo   `w` hop to next word',
+  },
+  hints = {
+    'There are five differences: a missing word, a doubled letter, two missing words at the end of a line, a missing full stop, and a whole missing line. Fix them one at a time.',
+    'Put the cursor on a character and press `x` to delete it. To add text: move to the spot, press `i` (or `a`, `A`, `o`), type, then press `<Esc>`.',
+    'Day 1: put the cursor on the "t" of "typo" (`w` hops word by word), type `ia <Esc>`. Day 2: cursor on an "n" of "Nothinng", press `x`. Day 3: cursor on the last ".", type `i at me<Esc>`. Day 4: `A.<Esc>`. Day 5: `o`, type the Day 6 line, `<Esc>`.',
+  },
+  -- keep lines <= 36 characters so both sides fit an 80-column terminal without wrapping
+  initial = {
+    'Dear Diary,',
+    '',
+    'Day 1. I opened Vim to fix typo.',
+    'Day 2. I pressed Esc. Nothinng.',
+    'Day 3. I tried :q. It laughed.',
+    'Day 4. x deletes a character',
+    'Day 5. i inserts before the cursor.',
+    'Day 7. Tomorrow, I escape.',
+  },
+  target = {
+    'Dear Diary,',
+    '',
+    'Day 1. I opened Vim to fix a typo.',
+    'Day 2. I pressed Esc. Nothing.',
+    'Day 3. I tried :q. It laughed at me.',
+    'Day 4. x deletes a character.',
+    'Day 5. i inserts before the cursor.',
+    'Day 6. o opens a new line.',
+    'Day 7. Tomorrow, I escape.',
+  },
+})

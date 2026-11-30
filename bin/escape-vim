@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Escape Vim: locks you inside a clean, isolated Neovim until you find the way out.
+# If you force your way out (killing it, :exe 'qa!', …) you are dragged straight back in.
+set -u
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+STATE_DIR="${ESCAPE_VIM_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/escape-vim}"
+NVIM="${ESCAPE_VIM_NVIM:-nvim}"
+GRACE="${ESCAPE_VIM_GRACE:-3}"
+export ESCAPE_VIM_STATE_DIR="$STATE_DIR"
+export ESCAPE_VIM_LAUNCHER=1
+
+usage() {
+  cat <<EOF
+Usage: escape-vim [--reset | --help]
+
+  (no args)   Get locked inside Vim. Progress is saved; run it again to resume.
+  --reset     Wipe progress and the certificate so the next prisoner starts fresh.
+  --help      Show this help.
+
+State lives in: $STATE_DIR
+EOF
+}
+
+case "${1:-}" in
+  --reset)
+    rm -rf "$STATE_DIR"
+    echo "Progress wiped. The cell is ready for its next guest."
+    exit 0
+    ;;
+  -h | --help)
+    usage
+    exit 0
+    ;;
+  "") ;;
+  *)
+    usage
+    exit 2
+    ;;
+esac
+
+if ! command -v "$NVIM" >/dev/null 2>&1; then
+  echo "escape-vim needs Neovim 0.10 or newer on your PATH." >&2
+  exit 1
+fi
+version="$("$NVIM" --version | head -n 1 | sed -E 's/^NVIM v([0-9]+)\.([0-9]+).*/\1 \2/')"
+read -r major minor <<<"$version"
+if [[ "$major" =~ ^[0-9]+$ && "$minor" =~ ^[0-9]+$ ]] && ((major == 0 && minor < 10)); then
+  echo "escape-vim needs Neovim 0.10 or newer (found $major.$minor)." >&2
+  exit 1
+fi
+
+if [[ -f "$STATE_DIR/escaped" ]]; then
+  echo
+  echo "  You already escaped. Here is your certificate:"
+  echo
+  cat "$STATE_DIR/certificate.txt"
+  echo
+  echo "  Run 'escape-vim --reset' to get locked in again."
+  exit 0
+fi
+
+while true; do
+  NVIM_APPNAME=escape-vim "$NVIM" --clean -u "$ROOT/init.lua"
+  if [[ -f "$STATE_DIR/escaped" ]]; then
+    echo
+    cat "$STATE_DIR/certificate.txt"
+    echo
+    echo "  You escaped Vim. Certificate saved to $STATE_DIR/certificate.txt"
+    echo
+    exit 0
+  fi
+  echo
+  echo "  The door slams shut. Something drags you back inside..."
+  echo "  (Press Ctrl-C within $GRACE seconds to give up for now. Your progress is saved.)"
+  trap 'echo; echo "  You slip out through a crack in the wall. The room will wait for you."; exit 130' INT
+  sleep "$GRACE"
+  trap - INT
+done
